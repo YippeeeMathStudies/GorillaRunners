@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GILLA 2D - Become The Monster & Mines</title>
+<script src="https://unpkg.com"></script>
+<script src="https://unpkg.com"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  body { background: #090a0f; color: #f8fafc; overflow: hidden; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100vw; height: 100vh; background: #0f111a; touch-action: none; }
+  .hidden { display: none !important; }
+  #menu-overlay {
+    position: fixed; inset: 0; background: radial-gradient(circle at top, #181c2e 0%, #08090e 100%);
+    z-index: 30; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 16px;
+  }
+  .top-currencies {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; padding: 8px 16px; border-radius: 999px;
+  }
+  .curr-badge { font-weight: 800; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; }
+  .panel {
+    background: #131724; border: 2px solid #283046; border-radius: 16px; padding: 18px;
+    width: 100%; max-width: 760px; box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+  }
+  h1 { text-align: center; font-size: 2rem; color: #ff3b5c; letter-spacing: 2px; text-transform: uppercase; }
+  .subtitle { text-align: center; color: #94a3b8; font-size: 0.85rem; margin-bottom: 14px; }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+  .tab-btn {
+    background: #1e2538; color: #cbd5e1; border: 1px solid #334155; padding: 8px 12px;
+    border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
+  }
+  .tab-btn.active { background: #ff3b5c; color: #fff; border-color: #ff3b5c; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .card {
+    background: #0d101b; border: 1px solid #262e45; border-radius: 12px; padding: 12px;
+  }
+  .card h3 { font-size: 0.95rem; margin-bottom: 6px; color: #f1f5f9; }
+  input[type="text"], select {
+    background: #090b12; border: 1px solid #334155; color: #fff; padding: 9px 12px;
+    border-radius: 8px; font-size: 0.9rem; width: 100%; margin-bottom: 8px;
+  }
+  .btn {
+    background: #ff3b5c; color: #fff; border: none; padding: 10px 14px; border-radius: 9px;
+    font-weight: 800; cursor: pointer; font-size: 0.88rem; width: 100%; transition: 0.12s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-blue { background: #2563eb; }
+  .btn-green { background: #16a34a; }
+  .btn-gold { background: #d97706; }
+  .btn-dark { background: #1e293b; border: 1px solid #334155; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; max-height: 330px; overflow-y: auto; }
+  .shop-item { background: #0b0e17; border: 1px solid #283046; border-radius: 10px; padding: 10px; text-align: center; }
+  .shop-item.equipped { border-color: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,0.3); }
+  .advent-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 330px; overflow-y: auto; }
+  .advent-door {
+    background: #1a2033; border: 1px solid #334155; border-radius: 8px; padding: 10px 4px;
+    text-align: center; cursor: pointer; font-weight: 800; font-size: 0.85rem;
+  }
+  .advent-door.claimed { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+  .lobby-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .lobby-row { display: flex; justify-content: space-between; align-items: center; background: #090b12; padding: 8px 10px; border-radius: 8px; border: 1px solid #262e45; font-size: 0.85rem; }
+
+  /* HUD & CONTROLS */
+  #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 15; gap: 8px; flex-wrap: wrap; }
+  .hud-pill { background: rgba(11, 14, 23, 0.88); border: 1px solid #334155; padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 0.85rem; pointer-events: auto; }
+  #lms-banner {
+    position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: rgba(220, 38, 38, 0.92);
+    border: 2px solid #fef08a; color: #fff; padding: 8px 20px; border-radius: 999px; font-weight: 900;
+    letter-spacing: 2px; z-index: 18; animation: pulse 0.8s infinite alternate; pointer-events: none;
+  }
+  @keyframes pulse { from { transform: translateX(-50%) scale(0.96); } to { transform: translateX(-50%) scale(1.04); } }
+
+  /* VIRTUAL JOYSTICK & ACTION BUTTON */
+  #joystick-zone { position: fixed; bottom: 24px; left: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.22); z-index: 20; touch-action: none; }
+  #joystick-knob { position: absolute; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 59, 92, 0.85); border: 2px solid #fff; left: 36px; top: 36px; pointer-events: none; }
+  #action-btn {
+    position: fixed; bottom: 36px; right: 28px; width: 88px; height: 88px; border-radius: 50%;
+    background: radial-gradient(circle, #ff3b5c, #be123c); border: 3px solid #fff; color: #fff;
+    font-weight: 900; font-size: 0.85rem; z-index: 20; cursor: pointer; box-shadow: 0 8px 25px rgba(255,59,92,0.5);
+  }
+  #action-btn:active { transform: scale(0.92); }
+
+  /* CHAT BOX */
+  #chat-box { position: fixed; top: 54px; left: 10px; width: 250px; background: rgba(10, 13, 22, 0.82); border: 1px solid #2d364f; border-radius: 10px; padding: 6px; z-index: 19; font-size: 0.78rem; }
+  #chat-messages { height: 95px; overflow-y: auto; margin-bottom: 5px; display: flex; flex-direction: column; gap: 3px; color: #e2e8f0; }
+  #chat-form { display: flex; gap: 4px; }
+  #chat-input { margin: 0; padding: 5px 8px; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div id="menu-overlay">
+  <div class="top-currencies">
+    <div class="curr-badge" style="color:#facc15;">🪙 <span id="ui-coins">0</span> MonkeCoins</div>
+    <div class="curr-badge" style="color:#38bdf8;">🔩 <span id="ui-bolts">0</span> Bolts</div>
+    <div class="curr-badge" style="color:#a855f7;">⭐ LVL <span id="ui-lvl">0</span> (<span id="ui-exp">0</span> EXP)</div>
+  </div>
+
+  <div class="panel">
+    <h1>GILLA 2D</h1>
+    <p class="subtitle">Become The Monster • Mines & Recycler • Online Lobbies</p>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('play', this)">🎮 PLAY</button>
+      <button class="tab-btn" onclick="switchTab('mines', this)">⛏️ MINES & SHOP</button>
+      <button class="tab-btn" onclick="switchTab('cosmetics', this)">🎩 COSMETICS</button>
+      <button class="tab-btn" onclick="switchTab('advent', this)">🎄 ADVENT CALENDAR</button>
+      <button class="tab-btn" onclick="switchTab('online', this)">🌐 ONLINE LOBBIES</button>
+    </div>
+
+    <!-- TAB 1: PLAY -->
+    <div id="tab-play" class="tab-content">
+      <div class="grid-2">
+        <div class="card" style="text-align:center;">
+          <h3>Your Monke</h3>
+          <canvas id="preview-canvas" width="150" height="145" style="width:150px;height:145px;margin:0 auto;background:#090b12;border-radius:10px;"></canvas>
+          <input type="text" id="player-name" value="Monke" maxlength="12" placeholder="Name" style="margin-top:8px;" />
+          <label style="font-size:0.8rem;color:#94a3b8;">Fur Color:
+            <input type="color" id="fur-color" value="#2ea836" onchange="saveProfile()" style="vertical-align:middle;width:44px;height:28px;border:none;background:none;" />
+          </label>
+        </div>
+
+        <div class="card">
+          <h3>Become The Monster Setup</h3>
+          <label style="font-size:0.8rem;color:#94a3b8;">Select Map:</label>
+          <select id="map-select">
+            <option value="Backrooms">🟨 Backrooms</option>
+            <option value="Forest">🌲 Forest</option>
+            <option value="School">🏫 School</option>
+            <option value="Facility">🧪 Facility</option>
+            <option value="Warehouse">📦 Warehouse</option>
+            <option value="Mall">🛍️ Mall</option>
+          </select>
+
+          <label style="font-size:0.8rem;color:#94a3b8;">Select Role:</label>
+          <select id="role-select" onchange="toggleMonsterSelect()">
+            <option value="survivor">🦍 Survivor (Hide & Survive 3:00)</option>
+            <option value="monster">👹 Monster (Hunt Survivors)</option>
+          </select>
+
+          <div id="monster-picker-wrap" class="hidden">
+            <label style="font-size:0.8rem;color:#94a3b8;">Select Monster (Unlocks via Level):</label>
+            <select id="monster-select"></select>
+          </div>
+
+          <button class="btn" style="margin-top:6px;" onclick="startBTMGame(true)">▶ START SOLO + AI GILLAS</button>
+        </div>
+      </div>
+    </div>
+    <!-- TAB 2: MINES & PICKAXE SHOP -->
+    <div id="tab-mines" class="tab-content hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3>⛏️ Enter Mines</h3>
+          <p style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px;">Mine ores and drop them at the Recycler inside the mine!</p>
+          <button class="btn btn-gold" style="margin-bottom:8px;" onclick="startMines('upper')">⛏️ UPPER MINES (Purple Crystals 30🔩, Gold 100🔩)</button>
+          <button class="btn btn-blue" id="btn-deep-mines" onclick="startMines('deep')">💎 DEEP MINES (Requires Level 20 — Emeralds 240🔩, Diamonds 500🔩)</button>
+          <hr style="border-color:#262e45;margin:10px 0;" />
+          <h3>♻️ Quick Recycler Exchange</h3>
+          <p style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px;">Convert your Bolts directly into Monster EXP (1 Bolt = 1 EXP):</p>
+          <button class="btn btn-green" onclick="convertBoltsToExp()">♻️ CONVERT ALL BOLTS → EXP</button>
+        </div>
+        <div class="card">
+          <h3>🛠️ Pickaxe Shop (MonkeCoins)</h3>
+          <div id="pickaxe-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: COSMETIC SHOP -->
+    <div id="tab-cosmetics" class="tab-content hidden">
+      <div class="shop-grid" id="cosmetic-shop-grid"></div>
+    </div>
+
+    <!-- TAB 4: ADVENT CALENDAR -->
+    <div id="tab-advent" class="tab-content hidden">
+      <p style="font-size:0.82rem;color:#94a3b8;margin-bottom:8px;text-align:center;">Click any unlocked December door (1–25) to claim free MonkeCoins & EXP!</p>
+      <div class="advent-grid" id="advent-grid"></div>
+    </div>
+
+    <!-- TAB 5: ONLINE SERVER BROWSER -->
+    <div id="tab-online" class="tab-content hidden">
+      <div class="card">
+        <h3>🌐 Public Lobbies (Live Server Browser)</h3>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input type="text" id="lobby-title-input" placeholder="Lobby Name (e.g. Jman's Lobby)" style="margin:0;" />
+          <button class="btn btn-green" style="width:auto;white-space:nowrap;" onclick="hostPublicLobby()">+ HOST LOBBY</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="direct-code-input" placeholder="Or enter 4-letter code" maxlength="4" style="margin:0;text-transform:uppercase;" />
+          <button class="btn btn-dark" style="width:auto;" onclick="joinByCode()">JOIN CODE</button>
+        </div>
+        <div id="online-status" style="font-size:0.8rem;color:#38bdf8;margin-top:6px;">Connecting to lobby directory...</div>
+        <div class="lobby-list" id="lobby-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- IN-GAME HUD & CONTROLS -->
+<div id="hud" class="hidden">
+  <div class="hud-pill" id="hud-left">MODE</div>
+  <div class="hud-pill" id="hud-center">03:00</div>
+  <div class="hud-pill" id="hud-right">ALIVE: 6</div>
+  <button class="hud-pill" style="background:#991b1b;color:#fff;cursor:pointer;" onclick="exitToMenu()">✖ EXIT</button>
+</div>
+
+<div id="lms-banner" class="hidden">⚠️ LAST MAN STANDING ⚠️</div>
+
+<div id="chat-box" class="hidden">
+  <div id="chat-messages"></div>
+  <form id="chat-form" onsubmit="sendChat(event)">
+    <input type="text" id="chat-input" placeholder="Say something..." maxlength="60" />
+    <button type="submit" class="btn btn-blue" style="width:auto;padding:4px 8px;font-size:0.75rem;">Send</button>
+  </form>
+</div>
+
+<div id="joystick-zone" class="hidden"><div id="joystick-knob"></div></div>
+<button id="action-btn" class="hidden">ACTION</button>
+<canvas id="game-canvas"></canvas>
+<script>
+// --- SAVE DATA & PROGRESSION ---
+const DEFAULT_SAVE = {
+  name: 'Monke',
+  furColor: '#2ea836',
+  coins: 250,
+  bolts: 0,
+  exp: 0,
+  ownedCosmetics: ['santa'],
+  equippedCosmetics: [],
+  ownedPickaxes: ['wood'],
+  equippedPickaxe: 'wood',
+  claimedAdvent: []
+};
+
+let saveData = Object.assign({}, DEFAULT_SAVE, JSON.parse(localStorage.getItem('gilla2d_save') || '{}'));
+
+function persistSave() {
+  localStorage.setItem('gilla2d_save', JSON.stringify(saveData));
+  refreshMenuUI();
+}
+
+function getLevel() {
+  return Math.floor(saveData.exp / 100);
+}
+
+const MONSTERS = [
+  { id: 'grinner', name: 'Grinner', reqLvl: 0, speed: 215, color: '#facc15', desc: 'Cheesepulls survivors' },
+  { id: 'robot',   name: 'Robot',   reqLvl: 20, speed: 205, color: '#94a3b8', desc: 'Chainsaw arm slice' },
+  { id: 'rot',     name: 'Rot',     reqLvl: 40, speed: 225, color: '#4d7c0f', desc: 'Bites head off' },
+  { id: 'crush',   name: 'Crush',   reqLvl: 60, speed: 195, color: '#7f1d1d', desc: 'Sledgehammer smoosh' }
+];
+
+const PICKAXES = [
+  { id: 'wood',    name: 'Rusty Pickaxe',   cost: 0,    power: 1 },
+  { id: 'iron',    name: 'Iron Pickaxe',    cost: 400,  power: 2 },
+  { id: 'gold',    name: 'Golden Pickaxe',  cost: 1200, power: 3 },
+  { id: 'crystal', name: 'Crystal Pickaxe', cost: 2500, power: 5 }
+];
+
+const COSMETICS = [
+  { id: 'santa',     name: 'Santa Hat (Limited)', price: 0,    slot: 'hat' },
+  { id: 'russian',   name: 'Russian Hat',         price: 500,  slot: 'hat' },
+  { id: 'party',     name: 'Party Hat',           price: 500,  slot: 'hat' },
+  { id: 'alien',     name: 'Alien Ears',          price: 650,  slot: 'hat' },
+  { id: 'glasses',   name: 'Nerd Glasses',        price: 500,  slot: 'face' },
+  { id: 'teeth',     name: 'Buck Teeth',          price: 500,  slot: 'face' },
+  { id: 'backpack',  name: 'Backpack',            price: 750,  slot: 'back' },
+  { id: 'wings',     name: 'Angel Wings',         price: 1000, slot: 'back' },
+  { id: 'hoodie',    name: 'Hoodie',              price: 750,  slot: 'body' },
+  { id: 'spiderman', name: 'Spiderman Skin',      price: 1250, slot: 'body' }
+];
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.remove('hidden');
+  if (btn) btn.classList.add('active');
+}
+
+function toggleMonsterSelect() {
+  const role = document.getElementById('role-select').value;
+  document.getElementById('monster-picker-wrap').classList.toggle('hidden', role !== 'monster');
+}
+
+function saveProfile() {
+  saveData.name = document.getElementById('player-name').value.trim() || 'Monke';
+  saveData.furColor = document.getElementById('fur-color').value;
+  persistSave();
+}
+
+function refreshMenuUI() {
+  const lvl = getLevel();
+  document.getElementById('ui-coins').textContent = saveData.coins;
+  document.getElementById('ui-bolts').textContent = saveData.bolts;
+  document.getElementById('ui-lvl').textContent = lvl;
+  document.getElementById('ui-exp').textContent = saveData.exp;
+  document.getElementById('player-name').value = saveData.name;
+  document.getElementById('fur-color').value = saveData.furColor;
+
+  // Monster dropdown
+  const mSel = document.getElementById('monster-select');
+  const prevM = mSel.value;
+  mSel.innerHTML = '';
+  MONSTERS.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    const unlocked = lvl >= m.reqLvl;
+    opt.disabled = !unlocked;
+    opt.textContent = unlocked ? `${m.name} (${m.desc})` : `🔒 ${m.name} (Requires Level ${m.reqLvl})`;
+    mSel.appendChild(opt);
+  });
+  if (prevM && !mSel.querySelector(`option[value="${prevM}"]`)?.disabled) mSel.value = prevM;
+
+  // Deep mines button
+  const deepBtn = document.getElementById('btn-deep-mines');
+  deepBtn.disabled = lvl < 20;
+  deepBtn.textContent = lvl >= 20
+    ? '💎 DEEP MINES (Emeralds 240🔩, Diamonds 500🔩)'
+    : `🔒 DEEP MINES (Locked — Reach Level 20, currently LVL ${lvl})`;
+
+  // Pickaxe shop
+  const pList = document.getElementById('pickaxe-list');
+  pList.innerHTML = '';
+  PICKAXES.forEach(p => {
+    const owned = saveData.ownedPickaxes.includes(p.id);
+    const eq = saveData.equippedPickaxe === p.id;
+    const div = document.createElement('div');
+    div.className = 'lobby-row';
+    div.innerHTML = `<span><b>${p.name}</b> (Power ${p.power})</span>`;
+    const b = document.createElement('button');
+    b.className = 'btn ' + (eq ? 'btn-green' : owned ? 'btn-blue' : 'btn-gold');
+    b.style.width = 'auto';
+    b.style.padding = '5px 10px';
+    b.textContent = eq ? 'EQUIPPED' : owned ? 'EQUIP' : `${p.cost} 🪙`;
+    b.onclick = () => {
+      if (owned) {
+        saveData.equippedPickaxe = p.id;
+      } else if (saveData.coins >= p.cost) {
+        saveData.coins -= p.cost;
+        saveData.ownedPickaxes.push(p.id);
+        saveData.equippedPickaxe = p.id;
+      }
+      persistSave();
+    };
+    div.appendChild(b);
+    pList.appendChild(div);
+  });
+
+  // Cosmetic shop
+  const cGrid = document.getElementById('cosmetic-shop-grid');
+  cGrid.innerHTML = '';
+  COSMETICS.forEach(c => {
+    const owned = saveData.ownedCosmetics.includes(c.id);
+    const eq = saveData.equippedCosmetics.includes(c.id);
+    const card = document.createElement('div');
+    card.className = 'shop-item' + (eq ? ' equipped' : '');
+    card.innerHTML = `<div style="font-weight:800;font-size:0.82rem;margin-bottom:6px;">${c.name}</div>`;
+    const b = document.createElement('button');
+    b.className = 'btn ' + (eq ? 'btn-green' : owned ? 'btn-blue' : 'btn-gold');
+    b.style.padding = '5px 8px';
+    b.style.fontSize = '0.78rem';
+    b.textContent = eq ? 'UNEQUIP' : owned ? 'EQUIP' : (c.price === 0 ? 'FREE' : `${c.price} 🪙`);
+    b.onclick = () => {
+      if (owned) {
+        if (eq) saveData.equippedCosmetics = saveData.equippedCosmetics.filter(x => x !== c.id);
+        else saveData.equippedCosmetics.push(c.id);
+      } else if (saveData.coins >= c.price) {
+        saveData.coins -= c.price;
+        saveData.ownedCosmetics.push(c.id);
+        saveData.equippedCosmetics.push(c.id);
+      }
+      persistSave();
+    };
+    card.appendChild(b);
+    cGrid.appendChild(card);
+  });
+
+  // Advent Calendar (Days 1-25)
+  const aGrid = document.getElementById('advent-grid');
+  aGrid.innerHTML = '';
+  const todayDay = Math.min(25, new Date().getDate());
+  for (let d = 1; d <= 25; d++) {
+    const claimed = saveData.claimedAdvent.includes(d);
+    const door = document.createElement('div');
+    door.className = 'advent-door' + (claimed ? ' claimed' : '');
+    const coinReward = d * 40;
+    const expReward = d * 15;
+    door.innerHTML = `Day ${d}<br><span style="font-size:0.7rem;">${claimed ? '✔ Claimed' : `🪙${coinReward} ⭐${expReward}`}</span>`;
+    door.onclick = () => {
+      if (claimed) return;
+      saveData.claimedAdvent.push(d);
+      saveData.coins += coinReward;
+      saveData.exp += expReward;
+      persistSave();
+    };
+    aGrid.appendChild(door);
+  }
+  drawPreviewMonke();
+}
+
+function convertBoltsToExp() {
+  if (saveData.bolts <= 0) return;
+  saveData.exp += saveData.bolts;
+  saveData.bolts = 0;
+  persistSave();
+}
+function drawGillaMonke(ctx, x, y, opts) {
+  const { furColor, cosmetics = [], armSwing = 0, name = '', scale = 1, chatBubble = '' } = opts;
+  const isSpiderman = cosmetics.includes('spiderman');
+  const hasHoodie = cosmetics.includes('hoodie');
+  const mainFur = isSpiderman ? '#dc2626' : furColor;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Angel Wings (Behind)
+  if (cosmetics.includes('wings')) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    [-1, 1].forEach(side => {
+      ctx.beginPath();
+      ctx.ellipse(side * 22, -4, 14, 7, side * -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  // Backpack (Behind side)
+  if (cosmetics.includes('backpack')) {
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.roundRect(-16, -8, 32, 22, 6);
+    ctx.fill();
+  }
+
+  // Long Hanging Gorilla Arms (No legs!)
+  const swingL = Math.sin(armSwing) * 6;
+  const swingR = -Math.sin(armSwing) * 6;
+  ctx.strokeStyle = hasHoodie ? '#334155' : mainFur;
+  ctx.lineWidth = 7.5;
+  ctx.lineCap = 'round';
+
+  // Left arm + fingers
+  ctx.beginPath();
+  ctx.moveTo(-11, -6);
+  ctx.lineTo(-26, 16 + swingL);
+  ctx.stroke();
+  ctx.fillStyle = isSpiderman ? '#1d4ed8' : '#9ca3af';
+  ctx.beginPath();
+  ctx.arc(-26, 17 + swingL, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Right arm + fingers
+  ctx.beginPath();
+  ctx.moveTo(11, -6);
+  ctx.lineTo(26, 16 + swingR);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(26, 17 + swingR, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legless Rounded Torso
+  ctx.fillStyle = hasHoodie ? '#334155' : mainFur;
+  ctx.beginPath();
+  ctx.roundRect(-12, -10, 24, 24, 10);
+  ctx.fill();
+
+  // Gray Oval Belly Patch (matching reference photo)
+  if (!hasHoodie) {
+    ctx.fillStyle = isSpiderman ? '#1d4ed8' : '#a1a1aa';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 7.5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Gray Rounded Ears
+  ctx.fillStyle = '#a1a1aa';
+  ctx.beginPath();
+  ctx.arc(-12, -18, 4.5, 0, Math.PI * 2);
+  ctx.arc(12, -18, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = mainFur;
+  ctx.beginPath();
+  ctx.arc(0, -18, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gray Face Mask & Muzzle
+  ctx.fillStyle = isSpiderman ? '#dc2626' : '#b4b4bb';
+  ctx.beginPath();
+  ctx.ellipse(0, -17, 9, 7.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes (White sclera + large dark pupils like reference photo)
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-3.8, -19, 3, 0, Math.PI * 2);
+  ctx.arc(3.8, -19, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(-3.5, -19, 2.1, 0, Math.PI * 2);
+  ctx.arc(3.5, -19, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mouth line
+  ctx.strokeStyle = '#3f3f46';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-4, -13.5);
+  ctx.lineTo(4, -13.5);
+  ctx.stroke();
+
+  // Face Cosmetics
+  if (cosmetics.includes('teeth')) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-2.5, -13.5, 2.2, 3);
+    ctx.fillRect(0.3, -13.5, 2.2, 3);
+  }
+  if (cosmetics.includes('glasses')) {
+    ctx.strokeStyle = '#090a0f';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-7.5, -22, 6.5, 5.5);
+    ctx.strokeRect(1, -22, 6.5, 5.5);
+    ctx.beginPath();
+    ctx.moveTo(-1, -19.5);
+    ctx.lineTo(1, -19.5);
+    ctx.stroke();
+  }
+
+  // Head Cosmetics
+  if (cosmetics.includes('santa')) {
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(-10, -26);
+    ctx.lineTo(10, -26);
+    ctx.lineTo(4, -40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-11, -28, 22, 4);
+    ctx.beginPath();
+    ctx.arc(5, -40, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (cosmetics.includes('russian')) {
+    ctx.fillStyle = '#57534e';
+    ctx.beginPath();
+    ctx.roundRect(-12, -33, 24, 10, 4);
+    ctx.fill();
+    ctx.fillRect(-13, -27, 4, 9);
+    ctx.fillRect(9, -27, 4, 9);
+  } else if (cosmetics.includes('party')) {
+    ctx.fillStyle = '#3b82f6';
+    ctx.beginPath();
+    ctx.moveTo(-7, -27);
+    ctx.lineTo(7, -27);
+    ctx.lineTo(0, -41);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(0, -41, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (cosmetics.includes('alien')) {
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-5, -28); ctx.lineTo(-9, -38);
+    ctx.moveTo(5, -28); ctx.lineTo(9, -38);
+    ctx.stroke();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(-9, -38, 3, 0, Math.PI * 2);
+    ctx.arc(9, -38, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Name & Chat Bubble
+  if (name) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, 0, -44);
+  }
+  if (chatBubble) {
+    ctx.font = 'bold 10px sans-serif';
+    const w = ctx.measureText(chatBubble).width + 12;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -64, w, 16, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(chatBubble, 0, -53);
+  }
+
+  ctx.restore();
+}
+
+function drawPreviewMonke() {
+  const pCanvas = document.getElementById('preview-canvas');
+  const pCtx = pCanvas.getContext('2d');
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  drawGillaMonke(pCtx, 75, 86, {
+    furColor: saveData.furColor,
+    cosmetics: saveData.equippedCosmetics,
+    scale: 1.5
+  });
+}
+const MAP_THEMES = {
+  Backrooms: { floor: '#857536', wall: '#574b1e', stroke: '#3f3612', fog: 230 },
+  Forest:    { floor: '#1b3822', wall: '#0e2112', stroke: '#295233', fog: 215 },
+  School:    { floor: '#475569', wall: '#1e293b', stroke: '#64748b', fog: 245 },
+  Facility:  { floor: '#1e293b', wall: '#0f172a', stroke: '#38bdf8', fog: 225 },
+  Warehouse: { floor: '#3f3f46', wall: '#78350f', stroke: '#b45309', fog: 240 },
+  Mall:      { floor: '#cbd5e1', wall: '#334155', stroke: '#94a3b8', fog: 270 }
+};
+
+const TILE = 60;
+const COLS = 26;
+const ROWS = 18;
+let worldGrid = [];
+let currentMapName = 'Backrooms';
+
+function buildMapGrid(mapName) {
+  currentMapName = mapName;
+  worldGrid = Array.from({ length: ROWS }, (_, r) =>
+    Array.from({ length: COLS }, (_, c) => (r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1) ? 1 : 0)
+  );
+
+  // Distinct structural layouts per map
+  const seedOffset = mapName.length * 7;
+  for (let r = 2; r < ROWS - 2; r += 2) {
+    for (let c = 2; c < COLS - 2; c += 2) {
+      if ((r * 13 + c * 7 + seedOffset) % 3 !== 0) {
+        worldGrid[r][c] = 1;
+        const dir = (r + c + seedOffset) % 4;
+        if (dir === 0 && r > 2) worldGrid[r - 1][c] = 1;
+        if (dir === 1 && r < ROWS - 3) worldGrid[r + 1][c] = 1;
+        if (dir === 2 && c > 2) worldGrid[r][c - 1] = 1;
+        if (dir === 3 && c < COLS - 3) worldGrid[r][c + 1] = 1;
+      }
+    }
+  }
+  // Clear center & corners for spawns
+  [[1,1],[1,2],[2,1],[ROWS-2,COLS-2],[ROWS-2,1],[1,COLS-2],[9,13],[9,12],[8,13]].forEach(([r,c]) => {
+    if (worldGrid[r]) worldGrid[r][c] = 0;
+  });
+}
+
+function getOpenSpawn() {
+  for (let tries = 0; tries < 200; tries++) {
+    const r = 1 + Math.floor(Math.random() * (ROWS - 2));
+    const c = 1 + Math.floor(Math.random() * (COLS - 2));
+    if (worldGrid[r][c] === 0) return { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE };
+  }
+  return { x: 1.5 * TILE, y: 1.5 * TILE };
+}
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+let joyVec = { x: 0, y: 0 };
+let joyActiveId = null;
+
+function handleJoyMove(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const maxDist = 42;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxDist) {
+    dx = (dx / dist) * maxDist;
+    dy = (dy / dist) * maxDist;
+  }
+  joyKnob.style.left = (38 + dx) + 'px';
+  joyKnob.style.top = (38 + dy) + 'px';
+  joyVec.x = dx / maxDist;
+  joyVec.y = dy / maxDist;
+}
+
+function resetJoy() {
+  joyActiveId = null;
+  joyVec.x = 0;
+  joyVec.y = 0;
+  joyKnob.style.left = '38px';
+  joyKnob.style.top = '38px';
+}
+
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyActiveId = t.identifier;
+  handleJoyMove(t.clientX, t.clientY);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyActiveId) handleJoyMove(t.clientX, t.clientY);
+  }
+}, { passive: false });
+
+joyZone.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyActiveId) resetJoy();
+  }
+});
+
+let mouseDownJoy = false;
+joyZone.addEventListener('mousedown', e => { mouseDownJoy = true; handleJoyMove(e.clientX, e.clientY); });
+window.addEventListener('mousemove', e => { if (mouseDownJoy) handleJoyMove(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (mouseDownJoy) { mouseDownJoy = false; resetJoy(); } });
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT') return;
+  keys[e.key.toLowerCase()] = true;
+  if (e.code === 'Space') triggerAction();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+function getMoveInput() {
+  let vx = joyVec.x;
+  let vy = joyVec.y;
+  if (keys['w'] || keys['arrowup']) vy -= 1;
+  if (keys['s'] || keys['arrowdown']) vy += 1;
+  if (keys['a'] || keys['arrowleft']) vx -= 1;
+  if (keys['d'] || keys['arrowright']) vx += 1;
+  const len = Math.hypot(vx, vy);
+  if (len > 1) { vx /= len; vy /= len; }
+  return { vx, vy };
+}
+
+// --- CHAT SYSTEM ---
+function appendChat(sender, text, color = '#38bdf8') {
+  const box = document.getElementById('chat-messages');
+  const line = document.createElement('div');
+  line.innerHTML = `<b style="color:${color};">${sender}:</b> ${text.replace(/</g, '&lt;')}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendChat(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  appendChat(saveData.name, msg, '#facc15');
+
+  const me = players.find(p => p.id === localId);
+  if (me) {
+    me.chatBubble = msg;
+    me.chatTimer = 3.5;
+  }
+
+  // Broadcast to online peers or trigger NPC Gilla chat reply
+  if (isOnline) broadcastNet({ type: 'chat', sender: saveData.name, text: msg, id: localId });
+  const aliveBots = players.filter(p => p.isBot && p.alive);
+  if (aliveBots.length > 0 && Math.random() < 0.75) {
+    const bot = aliveBots[Math.floor(Math.random() * aliveBots.length)];
+    const replies = ['RUN!!', 'Where is the monster?!', 'Hide behind the wall!', 'GG monke!', 'I hear footsteps...'];
+    const rText = replies[Math.floor(Math.random() * replies.length)];
+    setTimeout(() => {
+      appendChat(bot.name, rText, bot.furColor);
+      bot.chatBubble = rText;
+      bot.chatTimer = 3;
+    }, 600);
+  }
+}
+// --- ONLINE LOBBY DIRECTORY (MQTT) & P2P (PEERJS) ---
+let mqttClient = null;
+let liveLobbies = {};
+let peer = null;
+let peerConns = [];
+let isOnline = false;
+let isHost = false;
+let myRoomCode = '';
+
+function initLobbyDirectory() {
+  const statusEl = document.getElementById('online-status');
+  try {
+    mqttClient = mqtt.connect('wss://https://hivemq.com');
+    mqttClient.on('connect', () => {
+      statusEl.textContent = '🟢 Online — Live Lobbies Ready';
+      mqttClient.subscribe('gilla2d/lobbies/+');
+    });
+    mqttClient.on('message', (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        if (data.closed) delete liveLobbies[data.code];
+        else liveLobbies[data.code] = { ...data, updatedAt: Date.now() };
+        renderLobbyList();
+      } catch (e) {}
+    });
+  } catch (e) {
+    statusEl.textContent = 'Offline mode (Use AI Lobbies or Direct Code)';
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
+  for (const code in liveLobbies) {
+    if (now - liveLobbies[code].updatedAt > 9000) {
+      delete liveLobbies[code];
+      changed = true;
+    }
+  }
+  if (changed) renderLobbyList();
+  if (isOnline && isHost && mqttClient && mqttClient.connected && gameMode === 'btm') {
+    mqttClient.publish('gilla2d/lobbies/' + myRoomCode, JSON.stringify({
+      code: myRoomCode,
+      title: document.getElementById('lobby-title-input').value.trim() || `${saveData.name}'s Lobby`,
+      host: saveData.name,
+      map: currentMapName,
+      count: players.filter(p => !p.isBot).length
+    }));
+  }
+}, 3000);
+
+function renderLobbyList() {
+  const listEl = document.getElementById('lobby-list');
+  const codes = Object.keys(liveLobbies);
+  if (codes.length === 0) {
+    listEl.innerHTML = '<div style="color:#64748b;font-size:0.82rem;text-align:center;padding:12px;">No public lobbies active right now. Click "+ HOST LOBBY" to start one!</div>';
+    return;
+  }
+  listEl.innerHTML = '';
+  codes.forEach(code => {
+    const lob = liveLobbies[code];
+    const row = document.createElement('div');
+    row.className = 'lobby-row';
+    row.innerHTML = `<div><b>${lob.title}</b> <span style="color:#94a3b8;">(${lob.map} • ${lob.count} players)</span></div>`;
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-blue';
+    btn.style.width = 'auto';
+    btn.style.padding = '5px 12px';
+    btn.textContent = 'JOIN';
+    btn.onclick = () => connectToRoom(code);
+    row.appendChild(btn);
+    listEl.appendChild(row);
+  });
+}
+
+function hostPublicLobby() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  myRoomCode = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  document.getElementById('online-status').textContent = `Hosting room ${myRoomCode}...`;
+  peer = new Peer('gilla2d-room-' + myRoomCode);
+  peer.on('open', () => {
+    isOnline = true;
+    isHost = true;
+    localId = peer.id;
+    startBTMGame(false);
+    appendChat('SYSTEM', `Lobby Hosted! Room Code: ${myRoomCode}`, '#4ade80');
+  });
+  peer.on('connection', conn => {
+    peerConns.push(conn);
+    conn.on('data', d => handlePeerData(d, conn));
+    conn.on('close', () => { players = players.filter(p => p.id !== conn.peer); });
+  });
+}
+
+function joinByCode() {
+  const code = document.getElementById('direct-code-input').value.trim().toUpperCase();
+  if (code.length === 4) connectToRoom(code);
+}
+
+function connectToRoom(code) {
+  document.getElementById('online-status').textContent = `Joining ${code}...`;
+  peer = new Peer();
+  peer.on('open', () => {
+    localId = peer.id;
+    const conn = peer.connect('gilla2d-room-' + code);
+    conn.on('open', () => {
+      isOnline = true;
+      isHost = false;
+      peerConns = [conn];
+      startBTMGame(false);
+      conn.send({
+        type: 'join',
+        player: makeBTMPlayer(localId, saveData.name, saveData.furColor, saveData.equippedCosmetics, 'survivor', false)
+      });
+    });
+    conn.on('data', d => handlePeerData(d, conn));
+  });
+}
+
+function broadcastNet(payload) {
+  peerConns.forEach(c => { if (c.open) c.send(payload); });
+}
+
+function handlePeerData(data, conn) {
+  if (data.type === 'join' && isHost) {
+    players.push(data.player);
+    appendChat('SYSTEM', `${data.player.name} joined the lobby!`, '#4ade80');
+  } else if (data.type === 'move' && isHost) {
+    const p = players.find(x => x.id === data.id);
+    if (p) { p.x = data.x; p.y = data.y; p.armSwing = data.armSwing; }
+  } else if (data.type === 'state' && !isHost) {
+    roundTime = data.roundTime;
+    lmsTriggered = data.lmsTriggered;
+    ragdolls = data.ragdolls;
+    const me = players.find(x => x.id === localId);
+    players = data.players.map(rp => (rp.id === localId && me) ? Object.assign(me, { alive: rp.alive, role: rp.role }) : rp);
+  } else if (data.type === 'chat') {
+    appendChat(data.sender, data.text);
+    const p = players.find(x => x.id === data.id);
+    if (p) { p.chatBubble = data.text; p.chatTimer = 3.5; }
+    if (isHost) broadcastNet(data);
+  } else if (data.type === 'killAnim') {
+    activeKillAnim = data.anim;
+  }
+}
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let gameMode = 'none'; // 'btm' or 'mines'
+let players = [];
+let ragdolls = [];
+let localId = 'local';
+let roundTime = 180;
+let lmsTriggered = false;
+let sprintCooldown = 0;
+let sprintTimer = 0;
+let activeKillAnim = null; // { monsterType, victimColor, victimCosmetics, timer: 2.0, x, y }
+let lastFrameTime = 0;
+
+const NPC_NAMES = ['JMAN', 'ELLIOT', 'K9', 'PBBV', 'DAISY09', 'ECHO', 'BANANA', 'TIMMY'];
+const NPC_COLORS = ['#ef4444', '#3b82f6', '#eab308', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+
+function makeBTMPlayer(id, name, furColor, cosmetics, role, isBot, monsterType = 'grinner') {
+  const sp = getOpenSpawn();
+  return {
+    id, name, furColor, cosmetics: [...cosmetics], role, isBot, monsterType,
+    x: sp.x, y: sp.y, radius: role === 'monster' ? 20 : 16,
+    armSwing: 0, alive: true, aiDir: Math.random() * Math.PI * 2, aiTimer: 0,
+    chatBubble: '', chatTimer: 0
+  };
+}
+
+function startBTMGame(withBots) {
+  saveProfile();
+  gameMode = 'btm';
+  const mapName = document.getElementById('map-select').value;
+  buildMapGrid(mapName);
+  players = [];
+  ragdolls = [];
+  roundTime = 180;
+  lmsTriggered = false;
+  activeKillAnim = null;
+
+  const chosenRole = isOnline && !isHost ? 'survivor' : document.getElementById('role-select').value;
+  const chosenMonster = document.getElementById('monster-select').value || 'grinner';
+  players.push(makeBTMPlayer(localId, saveData.name, saveData.furColor, saveData.equippedCosmetics, chosenRole, false, chosenMonster));
+
+  if (withBots) {
+    isOnline = false;
+    isHost = true;
+    let hasMonster = chosenRole === 'monster';
+    for (let i = 0; i < 6; i++) {
+      const bRole = !hasMonster ? 'monster' : 'survivor';
+      if (bRole === 'monster') hasMonster = true;
+      const randCos = [COSMETICS[Math.floor(Math.random() * COSMETICS.length)].id];
+      const randMon = MONSTERS[Math.floor(Math.random() * MONSTERS.length)].id;
+      players.push(makeBTMPlayer(
+        'bot_' + i, NPC_NAMES[i % NPC_NAMES.length], NPC_COLORS[i % NPC_COLORS.length],
+        randCos, bRole, true, randMon
+      ));
+    }
+  }
+
+  showGameUI('SPRINT / STRIKE');
+  document.getElementById('chat-messages').innerHTML = '';
+  appendChat('SYSTEM', `Map: ${mapName} — Survive 3 minutes!`, '#facc15');
+  lastFrameTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function triggerKillSequence(monster, victim) {
+  victim.alive = false;
+  activeKillAnim = {
+    monsterType: monster.monsterType,
+    victimColor: victim.furColor,
+    victimCosmetics: victim.cosmetics,
+    victimName: victim.name,
+    timer: 2.0,
+    x: victim.x,
+    y: victim.y
+  };
+  if (isOnline && isHost) broadcastNet({ type: 'killAnim', anim: activeKillAnim });
+
+  // Spawn persistent pushable ragdoll body
+  ragdolls.push({
+    x: victim.x, y: victim.y,
+    vx: (victim.x - monster.x) * 4,
+    vy: (victim.y - monster.y) * 4,
+    angle: Math.random() * Math.PI * 2,
+    vAngle: (Math.random() - 0.5) * 8,
+    furColor: victim.furColor,
+    cosmetics: victim.cosmetics,
+    killType: monster.monsterType, // 'grinner' (cheesepulled), 'robot' (sliced), 'rot' (headless), 'crush' (smooshed)
+    armAngleL: -0.7, armAngleR: 0.7
+  });
+
+  if (monster.id === localId) {
+    saveData.coins += 50;
+    saveData.exp += 40;
+    persistSave();
+    appendChat('SYSTEM', `You eliminated ${victim.name}! (+50 Coins, +40 EXP)`, '#4ade80');
+  }
+}
+let mineTier = 'upper'; // 'upper' or 'deep'
+let mineOres = [];
+let mineBag = { crystal: 0, gold: 0, emerald: 0, diamond: 0 };
+let recyclerPos = { x: 2.5 * TILE, y: 2.5 * TILE };
+let pickaxeSwingTimer = 0;
+
+const ORE_TYPES = {
+  crystal: { name: 'Purple Crystal', bolts: 30,  color: '#c084fc', hp: 2 },
+  gold:    { name: 'Gold Vein',      bolts: 100, color: '#facc15', hp: 4 },
+  emerald: { name: 'Emerald',        bolts: 240, color: '#10b981', hp: 6 },
+  diamond: { name: 'Diamond',        bolts: 500, color: '#38bdf8', hp: 9 }
+};
+
+function startMines(tier) {
+  if (tier === 'deep' && getLevel() < 20) return;
+  saveProfile();
+  gameMode = 'mines';
+  mineTier = tier;
+  buildMapGrid(tier === 'deep' ? 'Facility' : 'Warehouse');
+  mineBag = { crystal: 0, gold: 0, emerald: 0, diamond: 0 };
+  recyclerPos = { x: 2 * TILE, y: 2 * TILE };
+
+  players = [{
+    id: localId, name: saveData.name, furColor: saveData.furColor,
+    cosmetics: [...saveData.equippedCosmetics], role: 'miner', alive: true,
+    x: 2.5 * TILE, y: 3 * TILE, radius: 16, armSwing: 0, chatBubble: '', chatTimer: 0
+  }];
+
+  // Populate ore nodes across the mine
+  mineOres = [];
+  for (let i = 0; i < 34; i++) {
+    const sp = getOpenSpawn();
+    if (Math.hypot(sp.x - recyclerPos.x, sp.y - recyclerPos.y) < 120) continue;
+    let type = 'crystal';
+    if (tier === 'upper') {
+      type = Math.random() < 0.28 ? 'gold' : 'crystal';
+    } else {
+      type = Math.random() < 0.32 ? 'diamond' : 'emerald';
+    }
+    mineOres.push({ x: sp.x, y: sp.y, type, hp: ORE_TYPES[type].hp, maxHp: ORE_TYPES[type].hp });
+  }
+
+  showGameUI('SWING ⛏️');
+  document.getElementById('chat-box').classList.add('hidden');
+  lastFrameTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function triggerAction() {
+  const me = players.find(p => p.id === localId);
+  if (!me || !me.alive) return;
+
+  if (gameMode === 'btm') {
+    if (sprintCooldown <= 0) {
+      sprintTimer = 1.2;
+      sprintCooldown = 4.0;
+    }
+  } else if (gameMode === 'mines') {
+    pickaxeSwingTimer = 0.25;
+    const pick = PICKAXES.find(p => p.id === saveData.equippedPickaxe) || PICKAXES[0];
+
+    // Check if near Recycler -> Sell all ores for Bolts & convert to EXP!
+    if (Math.hypot(me.x - recyclerPos.x, me.y - recyclerPos.y) < 75) {
+      const gainedBolts =
+        mineBag.crystal * 30 +
+        mineBag.gold * 100 +
+        mineBag.emerald * 240 +
+        mineBag.diamond * 500;
+      if (gainedBolts > 0) {
+        saveData.bolts += gainedBolts;
+        saveData.exp += gainedBolts; // Recycler turns mined ores -> Bolts -> EXP!
+        saveData.bolts = 0;
+        mineBag = { crystal: 0, gold: 0, emerald: 0, diamond: 0 };
+        persistSave();
+        me.chatBubble = `♻️ +${gainedBolts} Bolts → +${gainedBolts} EXP!`;
+        me.chatTimer = 2.5;
+      }
+      return;
+    }
+
+    // Hit nearby ore node
+    for (let i = mineOres.length - 1; i >= 0; i--) {
+      const ore = mineOres[i];
+      if (Math.hypot(me.x - ore.x, me.y - ore.y) < 56) {
+        ore.hp -= pick.power;
+        if (ore.hp <= 0) {
+          mineBag[ore.type]++;
+          me.chatBubble = `+1 ${ORE_TYPES[ore.type].name}!`;
+          me.chatTimer = 1.5;
+          mineOres.splice(i, 1);
+          // Respawn a new ore elsewhere
+          const sp = getOpenSpawn();
+          mineOres.push({ x: sp.x, y: sp.y, type: ore.type, hp: ORE_TYPES[ore.type].hp, maxHp: ORE_TYPES[ore.type].hp });
+        }
+        break;
+      }
+    }
+  }
+}
+
+document.getElementById('action-btn').addEventListener('click', triggerAction);
+
+function showGameUI(actionLabel) {
+  document.getElementById('menu-overlay').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('joystick-zone').classList.remove('hidden');
+  document.getElementById('action-btn').classList.remove('hidden');
+  document.getElementById('action-btn').textContent = actionLabel;
+  document.getElementById('chat-box').classList.remove('hidden');
+  document.getElementById('lms-banner').classList.add('hidden');
+}
+
+function exitToMenu() {
+  gameMode = 'none';
+  if (isOnline && isHost && mqttClient && mqttClient.connected) {
+    mqttClient.publish('gilla2d/lobbies/' + myRoomCode, JSON.stringify({ code: myRoomCode, closed: true }));
+  }
+  if (peer) { peer.destroy(); peer = null; }
+  isOnline = false;
+  isHost = false;
+  document.getElementById('menu-overlay').classList.remove('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('joystick-zone').classList.add('hidden');
+  document.getElementById('action-btn').classList.add('hidden');
+  document.getElementById('chat-box').classList.add('hidden');
+  document.getElementById('lms-banner').classList.add('hidden');
+  refreshMenuUI();
+}
+function wallHits(x, y, r) {
+  const minC = Math.floor((x - r) / TILE), maxC = Math.floor((x + r) / TILE);
+  const minR = Math.floor((y - r) / TILE), maxR = Math.floor((y + r) / TILE);
+  for (let rIdx = minR; rIdx <= maxR; rIdx++) {
+    for (let cIdx = minC; cIdx <= maxC; cIdx++) {
+      if (rIdx < 0 || rIdx >= ROWS || cIdx < 0 || cIdx >= COLS || worldGrid[rIdx][cIdx] === 1) return true;
+    }
+  }
+  return false;
+}
+
+function slideMove(ent, dx, dy, dt) {
+  if (Math.hypot(dx, dy) > 0.01) {
+    ent.armSwing += dt * 13;
+    if (!wallHits(ent.x + dx, ent.y, ent.radius)) ent.x += dx;
+    if (!wallHits(ent.x, ent.y + dy, ent.radius)) ent.y += dy;
+  }
+}
+
+function updateGame(dt) {
+  if (sprintCooldown > 0) sprintCooldown -= dt;
+  if (sprintTimer > 0) sprintTimer -= dt;
+  if (pickaxeSwingTimer > 0) pickaxeSwingTimer -= dt;
+  if (activeKillAnim) {
+    activeKillAnim.timer -= dt;
+    if (activeKillAnim.timer <= 0) activeKillAnim = null;
+  }
+
+  const me = players.find(p => p.id === localId);
+  if (me && me.alive) {
+    const inp = getMoveInput();
+    let baseSpeed = 185;
+    if (me.role === 'monster') {
+      const mInfo = MONSTERS.find(m => m.id === me.monsterType) || MONSTERS[0];
+      baseSpeed = mInfo.speed;
+    } else if (lmsTriggered) {
+      baseSpeed = 225; // Last Man Standing adrenaline boost!
+    }
+    if (sprintTimer > 0) baseSpeed *= 1.4;
+    slideMove(me, inp.vx * baseSpeed * dt, inp.vy * baseSpeed * dt, dt);
+
+    if (isOnline && !isHost && peerConns[0]?.open) {
+      peerConns[0].send({ type: 'move', id: localId, x: me.x, y: me.y, armSwing: me.armSwing });
+    }
+  }
+
+  // Update chat bubble timers
+  players.forEach(p => { if (p.chatTimer > 0) { p.chatTimer -= dt; if (p.chatTimer <= 0) p.chatBubble = ''; } });
+
+  // Ragdoll physics: players push dead survivor bodies around!
+  ragdolls.forEach(rag => {
+    players.forEach(p => {
+      if (!p.alive) return;
+      const dx = rag.x - p.x, dy = rag.y - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0 && dist < p.radius + 18) {
+        const push = (p.radius + 18 - dist) * 14;
+        rag.vx += (dx / dist) * push;
+        rag.vy += (dy / dist) * push;
+        rag.vAngle += (Math.random() - 0.5) * 6;
+      }
+    });
+    const nx = rag.x + rag.vx * dt;
+    const ny = rag.y + rag.vy * dt;
+    if (!wallHits(nx, rag.y, 14)) rag.x = nx; else rag.vx *= -0.5;
+    if (!wallHits(rag.x, ny, 14)) rag.y = ny; else rag.vy *= -0.5;
+    rag.angle += rag.vAngle * dt;
+    rag.vx *= Math.pow(0.08, dt);
+    rag.vy *= Math.pow(0.08, dt);
+    rag.vAngle *= Math.pow(0.08, dt);
+  });
+
+  if (gameMode === 'mines') {
+    document.getElementById('hud-left').textContent = mineTier === 'deep' ? '💎 DEEP MINES' : '⛏️ UPPER MINES';
+    document.getElementById('hud-center').textContent = `💜${mineBag.crystal} 🟡${mineBag.gold} 💚${mineBag.emerald} 💎${mineBag.diamond}`;
+    document.getElementById('hud-right').textContent = `LVL ${getLevel()} (${saveData.exp} EXP)`;
+    return;
+  }
+
+  // BTM Host Logic
+  if (isHost) {
+    roundTime -= dt;
+    const survivors = players.filter(p => p.role === 'survivor' && p.alive);
+    const monsters = players.filter(p => p.role === 'monster' && p.alive);
+
+    // Check Last Man Standing (LMS)
+    if (survivors.length === 1 && players.filter(p => p.role === 'survivor').length > 1 && !lmsTriggered) {
+      lmsTriggered = true;
+      appendChat('SYSTEM', `⚠️ LAST MAN STANDING: ${survivors[0].name}!`, '#ef4444');
+    }
+    document.getElementById('lms-banner').classList.toggle('hidden', !lmsTriggered);
+
+    // NPC Gilla AI: hide behind walls or flee when monster approaches
+    players.forEach(bot => {
+      if (!bot.isBot || !bot.alive) return;
+      bot.aiTimer -= dt;
+      if (bot.role === 'survivor') {
+        let threat = null, threatDist = 270;
+        monsters.forEach(m => {
+          const d = Math.hypot(m.x - bot.x, m.y - bot.y);
+          if (d < threatDist) { threatDist = d; threat = m; }
+        });
+        if (threat) {
+          const fleeA = Math.atan2(bot.y - threat.y, bot.x - threat.x);
+          slideMove(bot, Math.cos(fleeA) * 175 * dt, Math.sin(fleeA) * 175 * dt, dt);
+          if (Math.random() < 0.006) { bot.chatBubble = 'AHHH MONSTER!'; bot.chatTimer = 1.8; }
+        } else {
+          // Hide near walls
+          if (bot.aiTimer <= 0) {
+            bot.aiTimer = 1.5 + Math.random() * 2.5;
+            bot.aiDir = Math.random() < 0.4 ? bot.aiDir : Math.random() * Math.PI * 2;
+          }
+          slideMove(bot, Math.cos(bot.aiDir) * 85 * dt, Math.sin(bot.aiDir) * 85 * dt, dt);
+        }
+      } else {
+        // Monster AI hunts closest survivor
+        let prey = null, bestD = Infinity;
+        survivors.forEach(s => {
+          const d = Math.hypot(s.x - bot.x, s.y - bot.y);
+          if (d < bestD) { bestD = d; prey = s; }
+        });
+        if (prey) {
+          const a = Math.atan2(prey.y - bot.y, prey.x - bot.x);
+          const mInfo = MONSTERS.find(m => m.id === bot.monsterType) || MONSTERS[0];
+          slideMove(bot, Math.cos(a) * (mInfo.speed - 12) * dt, Math.sin(a) * (mInfo.speed - 12) * dt, dt);
+        }
+      }
+    });
+
+    // Monster catch check
+    monsters.forEach(m => {
+      survivors.forEach(s => {
+        if (Math.hypot(m.x - s.x, m.y - s.y) < m.radius + s.radius) {
+          triggerKillSequence(m, s);
+        }
+      });
+    });
+
+    // End Round Checks
+    const remSurvivors = players.filter(p => p.role === 'survivor' && p.alive);
+    if (roundTime <= 0) {
+      if (me && me.role === 'survivor' && me.alive) {
+        saveData.coins += 150;
+        saveData.exp += 80;
+        persistSave();
+      }
+      alert('SURVIVORS WIN! (+150 MonkeCoins, +80 EXP)');
+      exitToMenu();
+      return;
+    }
+    if (remSurvivors.length === 0) {
+      if (me && me.role === 'monster') {
+        saveData.coins += 200;
+        saveData.exp += 100;
+        persistSave();
+      }
+      alert('MONSTER WINS! All Gillas eliminated! (+200 MonkeCoins, +100 EXP)');
+      exitToMenu();
+      return;
+    }
+
+    if (isOnline) broadcastNet({ type: 'state', roundTime, lmsTriggered, players, ragdolls });
+  }
+
+  const mins = Math.max(0, Math.floor(roundTime / 60));
+  const secs = Math.max(0, Math.floor(roundTime % 60));
+  document.getElementById('hud-left').textContent = `${currentMapName.toUpperCase()} • ${me ? me.role.toUpperCase() : ''}`;
+  document.getElementById('hud-center').textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  document.getElementById('hud-right').textContent = `SURVIVORS: ${players.filter(p => p.role === 'survivor' && p.alive).length}`;
+}
+function drawMonsterSprite(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  const mType = p.monsterType || 'grinner';
+
+  if (mType === 'grinner') {
+    // Yellow stretched horror figure with giant cheese-pull grin
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.roundRect(-14, -22, 28, 36, 12); ctx.fill();
+    ctx.fillStyle = '#090a0f';
+    ctx.beginPath(); ctx.arc(-6, -12, 3.5, 0, Math.PI * 2); ctx.arc(6, -12, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -3, 10, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-7, -3, 14, 3);
+  } else if (mType === 'robot') {
+    // Metal chassis + spinning chainsaw arm
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath(); ctx.roundRect(-15, -20, 30, 34, 6); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-9, -13, 18, 5); // Red visor
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(14, -6, 22, 8); // Chainsaw blade
+  } else if (mType === 'rot') {
+    // Toxic swamp beast with huge chomping jaws
+    ctx.fillStyle = '#3f6212';
+    ctx.beginPath(); ctx.arc(0, -4, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(0, 2, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(-7, -11, 3, 0, Math.PI * 2); ctx.arc(7, -11, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (mType === 'crush') {
+    // Massive crimson brute with giant sledgehammer hand
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath(); ctx.roundRect(-18, -22, 36, 38, 8); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(15, -18, 18, 12); // Sledgehammer head
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(12, -6, 6, 22);
+  }
+
+  ctx.fillStyle = '#ff3b5c';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(p.name, 0, -30);
+  ctx.restore();
+}
+
+function drawRagdoll(ctx, rag) {
+  ctx.save();
+  ctx.translate(rag.x, rag.y);
+  ctx.rotate(rag.angle);
+
+  if (rag.killType === 'crush') {
+    // Smooshed flat pancake monke
+    ctx.scale(1.55, 0.45);
+  }
+
+  // Floppy ragdoll arms
+  ctx.strokeStyle = rag.furColor;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-28, -14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(28, 14); ctx.stroke();
+
+  // Torso (sliced in two if killed by Robot!)
+  ctx.fillStyle = rag.furColor;
+  if (rag.killType === 'robot') {
+    ctx.beginPath(); ctx.roundRect(-12, -14, 24, 10, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-10, 4, 24, 10, 5); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.roundRect(-12, -10, 24, 22, 9); ctx.fill();
+  }
+
+  // Head (missing if Rot bit it off, stretched if Grinner cheesepulled!)
+  if (rag.killType !== 'rot') {
+    const headOffset = rag.killType === 'grinner' ? -28 : -17;
+    if (rag.killType === 'grinner') {
+      // Melted yellow cheese strands connecting neck to head
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(-4, -22); ctx.moveTo(4, -10); ctx.lineTo(4, -22); ctx.stroke();
+    }
+    ctx.fillStyle = rag.furColor;
+    ctx.beginPath(); ctx.arc(0, headOffset, 11, 0, Math.PI * 2); ctx.fill();
+    // X_X eyes
+    ctx.strokeStyle = '#090a0f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-5, headOffset - 3); ctx.lineTo(-1, headOffset + 1);
+    ctx.moveTo(-1, headOffset - 3); ctx.lineTo(-5, headOffset + 1);
+    ctx.moveTo(1, headOffset - 3); ctx.lineTo(5, headOffset + 1);
+    ctx.moveTo(5, headOffset - 3); ctx.lineTo(1, headOffset + 1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawKillCinematic(ctx) {
+  if (!activeKillAnim) return;
+  const progress = 1 - (activeKillAnim.timer / 2.0); // 0 -> 1 over 2.0 seconds
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cx = canvas.width / 2 + (Math.random() - 0.5) * 12;
+  const cy = canvas.height / 2 + (Math.random() - 0.5) * 12;
+
+  // Draw victim monke in center
+  const stretch = activeKillAnim.monsterType === 'grinner' ? 1 + progress * 0.9 : 1;
+  const squash = activeKillAnim.monsterType === 'crush' && progress > 0.55 ? 0.35 : 1;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(stretch, squash);
+  drawGillaMonke(ctx, 0, 0, {
+    furColor: activeKillAnim.victimColor,
+    cosmetics: activeKillAnim.victimCosmetics,
+    scale: 2.2
+  });
+  ctx.restore();
+
+  // Monster-specific 2-second kill visual
+  ctx.textAlign = 'center';
+  ctx.font = '900 26px sans-serif';
+  ctx.fillStyle = '#ff3b5c';
+
+  if (activeKillAnim.monsterType === 'grinner') {
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 50 * stretch, cy);
+    ctx.lineTo(cx + 50 * stretch, cy);
+    ctx.stroke();
+    ctx.fillText('🧀 GRINNER CHEESEPULLED ' + activeKillAnim.victimName.toUpperCase() + '!', cx, cy - 110);
+  } else if (activeKillAnim.monsterType === 'robot') {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(cx - 90 + progress * 180, cy - 60 + progress * 120);
+    ctx.lineTo(cx - 30 + progress * 180, cy - 20 + progress * 120);
+    ctx.stroke();
+    ctx.fillText('🪚 ROBOT CHAINSAW SLICED ' + activeKillAnim.victimName.toUpperCase() + '!', cx, cy - 110);
+  } else if (activeKillAnim.monsterType === 'rot') {
+    ctx.fillStyle = '#3f6212';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 85 + progress * 55, 42, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#ff3b5c';
+    ctx.fillText('🦷 ROT BIT ' + activeKillAnim.victimName.toUpperCase() + "'S HEAD OFF!", cx, cy - 120);
+  } else if (activeKillAnim.monsterType === 'crush') {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cx - 55, cy - 160 + progress * 150, 110, 45);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.fillText('🔨 CRUSH SMOOSHED ' + activeKillAnim.victimName.toUpperCase() + '!', cx, cy - 125);
+  }
+  ctx.restore();
+}
+
+function renderGame() {
+  ctx.fillStyle = '#090a0f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const me = players.find(p => p.id === localId) || players[0];
+  if (!me) return;
+
+  const camX = canvas.width / 2 - me.x;
+  const camY = canvas.height / 2 - me.y;
+  const theme = MAP_THEMES[currentMapName] || MAP_THEMES.Backrooms;
+
+  ctx.save();
+  ctx.translate(camX, camY);
+
+  // Map tiles
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const x = c * TILE, y = r * TILE;
+      if (worldGrid[r][c] === 1) {
+        ctx.fillStyle = theme.wall;
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = theme.stroke;
+        ctx.strokeRect(x, y, TILE, TILE);
+      } else {
+        ctx.fillStyle = theme.floor;
+        ctx.fillRect(x, y, TILE, TILE);
+      }
+    }
+  }
+
+  // Mines ores & Recycler
+  if (gameMode === 'mines') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath(); ctx.roundRect(recyclerPos.x - 28, recyclerPos.y - 28, 56, 56, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('♻️ RECYCLER', recyclerPos.x, recyclerPos.y - 34);
+    ctx.fillText('PRESS ACTION', recyclerPos.x, recyclerPos.y + 4);
+
+    mineOres.forEach(ore => {
+      ctx.fillStyle = ORE_TYPES[ore.type].color;
+      ctx.beginPath();
+      ctx.moveTo(ore.x, ore.y - 16);
+      ctx.lineTo(ore.x + 14, ore.y);
+      ctx.lineTo(ore.x, ore.y + 16);
+      ctx.lineTo(ore.x - 14, ore.y);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+
+  // Persistent pushable ragdolls
+  ragdolls.forEach(rag => drawRagdoll(ctx, rag));
+
+  // Alive players & bots
+  players.forEach(p => {
+    if (!p.alive) return;
+    if (p.role === 'monster') {
+      drawMonsterSprite(ctx, p);
+    } else {
+      drawGillaMonke(ctx, p.x, p.y, {
+        furColor: p.furColor,
+        cosmetics: p.cosmetics,
+        armSwing: p.armSwing,
+        name: p.name,
+        chatBubble: p.chatBubble
+      });
+    }
+  });
+
+  ctx.restore();
+
+  // Darkness / Horror vision ring in BTM
+  if (gameMode === 'btm') {
+    const cx = canvas.width / 2, cy = canvas.height / 2;
+    const visR = me.role === 'monster' ? (lmsTriggered ? 360 : 290) : theme.fog;
+    const grad = ctx.createRadialGradient(cx, cy, 45, cx, cy, visR);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.75, 'rgba(5,6,10,0.68)');
+    grad.addColorStop(1, 'rgba(5,6,10,0.97)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // 2-Second Kill Animation Overlay
+  drawKillCinematic(ctx);
+}
+
+function gameLoop(now) {
+  if (gameMode === 'none') return;
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  updateGame(dt);
+  renderGame();
+  requestAnimationFrame(gameLoop);
+}
+
+// --- BOOT ---
+refreshMenuUI();
+initLobbyDirectory();
+</script>
+</body>
+</html>
